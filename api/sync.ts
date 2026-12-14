@@ -1,9 +1,13 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node'
 import { updateData, getData } from '../src/server/control/data-control'
+import { preparePayload } from '../src/server/control/enc'
 import { verifyJwt } from '../src/server/control/jwt'
 import { getToken } from '../src/server/control/token'
 import { UserModel } from '../src/server/models/db'
 import {
+  MAX_SYNC_ITEM,
+  MAX_SYNC_ITEM_KB,
+  ITEM_TOO_LARGE_MSG,
   MAX_SYNC_PAYLOAD,
   MAX_SYNC_PAYLOAD_KB,
   SYNC_WARN_RATIO,
@@ -14,12 +18,9 @@ import {
   storedItemBytes
 } from '../src/server/control/sync-limits'
 
-// Published on every response so a client can learn the limit instead of
-// hardcoding it. electerm's own pre-check still carries a copy of the number
-// (it has to warn before it has ever talked to the server), so keep both in
-// step when this changes.
 function publishLimits (res: VercelResponse): void {
   res.setHeader('X-Sync-Max-KB', String(MAX_SYNC_PAYLOAD_KB))
+  res.setHeader('X-Sync-Item-Max-KB', String(MAX_SYNC_ITEM_KB))
 }
 
 export default async function syncHandler (req: VercelRequest, res: VercelResponse): Promise<void> {
@@ -58,28 +59,30 @@ export default async function syncHandler (req: VercelRequest, res: VercelRespon
       res.status(413).send(TOO_LARGE_MSG)
       return
     }
-    // Size of the row this will become, known before the write is attempted.
-    // Reported so the client can warn on the *next* sync rather than the user
-    // discovering it as a failure.
-    const itemKB = Math.ceil(storedItemBytes(payload) / 1024)
+    const prepared = await preparePayload(payload)
+    const itemBytes = storedItemBytes(prepared)
+    const itemKB = Math.ceil(itemBytes / 1024)
     res.setHeader('X-Sync-Item-KB', String(itemKB))
-    if (bytes > MAX_SYNC_PAYLOAD * SYNC_WARN_RATIO) {
+    if (itemBytes > MAX_SYNC_ITEM) {
+      res.status(413).send(ITEM_TOO_LARGE_MSG)
+      return
+    }
+    if (itemBytes > MAX_SYNC_ITEM * SYNC_WARN_RATIO) {
+      res.setHeader('X-Sync-Warn', 'item-near-limit')
+    } else if (bytes > MAX_SYNC_PAYLOAD * SYNC_WARN_RATIO) {
       res.setHeader('X-Sync-Warn', 'payload-near-limit')
     }
     try {
-      const data = await updateData(dataId, payload)
+      const data = await updateData(dataId, prepared)
       res.send(data)
     } catch (e) {
       if (isItemTooLarge(e)) {
-        res.status(413).send(TOO_LARGE_MSG)
+        res.status(413).send(ITEM_TOO_LARGE_MSG)
         return
       }
       if (isThrottled(e)) {
-        // The write itself was fine; the table's provisioned write capacity
-        // was not. Name both numbers so the message is actionable rather than
-        // another anonymous 500 — this is the error users were hitting.
         res.status(429).send(
-          `sync server busy, stored ${itemKB}KB of ${MAX_SYNC_PAYLOAD_KB}KB max, retry later`
+          `sync server busy, item ${itemKB}KB of ${MAX_SYNC_ITEM_KB}KB max, retry later`
         )
         return
       }

@@ -33,7 +33,10 @@
  */
 
 import crypto from 'crypto'
-import { gzipSync, gunzipSync } from 'zlib'
+import { promisify } from 'util'
+import { gzip, gunzipSync } from 'zlib'
+
+const compress = promisify(gzip)
 
 const gzipMarker = 'g3:'
 const gcmMarker = 'g2:'
@@ -46,9 +49,8 @@ const tagLen: Record<string, number> = {
   [gcmHexMarker]: 32
 }
 
-// A g3 record always inflates back to a sync payload, which api/sync.ts caps
-// at 280KB. Bound the inflate anyway, so a hand-crafted gzip bomb stored
-// through the API cannot expand without limit on read.
+// Bound decompression independently of the current upload limit so older
+// documents stay readable if the upload policy changes.
 const MAX_DECOMPRESSED = 8 * 1024 * 1024
 
 async function scryptAsync (password: string, salt: string, keylen: number): Promise<Buffer> {
@@ -62,21 +64,31 @@ async function scryptAsync (password: string, salt: string, keylen: number): Pro
   )
 }
 
+export interface PreparedPayload {
+  marker: typeof gzipMarker | typeof gcmMarker
+  body: Buffer
+}
+
+// Reuse these bytes for the storage check and encryption. Large uploads only
+// go through gzip once, off the request's main thread.
+export async function preparePayload (str: string): Promise<PreparedPayload> {
+  const raw = Buffer.from(str, 'utf8')
+  const gzipped = await compress(raw)
+  return gzipped.length < raw.length
+    ? { marker: gzipMarker, body: gzipped }
+    : { marker: gcmMarker, body: raw }
+}
+
 export const enc = async function (
-  str: string = '',
+  payload: string | PreparedPayload = '',
   password: string = process.env.JWT_SECRET as string,
   iv: Buffer = crypto.randomBytes(12),
   salt: string = crypto.randomBytes(16).toString('hex')
 ): Promise<{ encrypted: string, iv: string, salt: string }> {
-  const raw = Buffer.from(str, 'utf8')
-  const gzipped = gzipSync(raw)
-  // Pay for gzip only when it wins: small records (the '{}' seed, tiny
-  // payloads) would otherwise grow, since gzip framing alone costs ~20 bytes.
-  const useGzip = gzipped.length < raw.length
-  const marker = useGzip ? gzipMarker : gcmMarker
+  const { marker, body } = typeof payload === 'string' ? await preparePayload(payload) : payload
   const key = await scryptAsync(password, salt, 32)
   const cipher = crypto.createCipheriv('aes-256-gcm', key, iv)
-  let encrypted = cipher.update(useGzip ? gzipped : raw).toString('base64')
+  let encrypted = cipher.update(body).toString('base64')
   encrypted += cipher.final().toString('base64')
   encrypted += cipher.getAuthTag().toString('base64')
   // marker + ciphertext + 16-byte auth tag (base64)

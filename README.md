@@ -18,6 +18,14 @@ Store and sync your electerm data (settings, bookmarks, connection history, etc.
 - **End-to-end encryption** — optionally set a sync password in electerm; bookmarks and profiles are encrypted with AES-256-GCM in the client before upload, so the server only ever stores ciphertext
 - **Account** — sign in to manage your synced data
 
+## Sync document size
+
+`PUT /api/sync` accepts up to **2 MiB** of UTF-8 JSON if the document fits in one **400 KiB** DynamoDB item after gzip, encryption, base64 encoding and metadata. Repetitive bookmark lists compress well. Password-encrypted files usually reach the storage limit sooner. A size refusal (HTTP 413) leaves the previous document intact.
+
+The API publishes both limits in `X-Sync-Max-KB` and `X-Sync-Item-Max-KB`. On PUT, `X-Sync-Item-KB` estimates the stored size. `X-Sync-Warn` reports `payload-near-limit` or `item-near-limit` above 80% of the respective limit. All KB headers use 1024-byte units.
+
+Clients that enforce the old 280 KiB limit locally need an update before they can send larger documents.
+
 ## About electerm
 
 Open-sourced terminal/ssh/sftp/telnet/serialport/RDP/VNC/Spice/ftp client(Linux, Mac, Windows, Android, HarmonyOS, iOS).

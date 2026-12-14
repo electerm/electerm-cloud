@@ -8,7 +8,7 @@ const app = express()
 
 // Mirror the Vercel production body limit (4.5MB) the same way
 // bin/vite/dev-server.ts does. express.json defaults to 100KB, which is *below*
-// the 280KB sync payload cap, so leaving the default here makes this server
+// the sync payload cap, so leaving the default here makes this server
 // reject uploads the real one accepts — and hides the sync handler's own 413
 // behind body-parser's.
 app.use(express.urlencoded({ extended: true, limit: '4.5mb' }))

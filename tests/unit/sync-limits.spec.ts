@@ -1,8 +1,9 @@
 /* eslint-env jest */
 
 import crypto from 'crypto'
-import { enc } from '../../src/server/control/enc'
+import { enc, preparePayload } from '../../src/server/control/enc'
 import {
+  MAX_SYNC_ITEM,
   MAX_SYNC_PAYLOAD,
   MAX_SYNC_PAYLOAD_KB,
   SYNC_WARN_RATIO,
@@ -18,7 +19,7 @@ const PASSWORD = 'test-jwt-secret'
 // DynamoDB item accounting for the Data table, spelled out once so the
 // prediction in sync-limits.ts is checked against the real enc() output
 // rather than against itself.
-const PER_ITEM_OVERHEAD = 100
+const METADATA_RESERVE = 100
 const ID_LEN = 21 // nanoid
 const USER_ID_LEN = 21 // nanoid
 const IV_HEX_LEN = 24 // 12 bytes
@@ -26,7 +27,7 @@ const SALT_HEX_LEN = 32 // 16 bytes
 const GCM_TAG_B64_LEN = 24 // 16 bytes
 
 function actualItemBytes (encrypted: string): number {
-  return PER_ITEM_OVERHEAD +
+  return METADATA_RESERVE +
     (2 + ID_LEN) +
     (6 + USER_ID_LEN) +
     (2 + IV_HEX_LEN) +
@@ -62,11 +63,11 @@ function bookmarkPayload (count: number): string {
 
 /**
  * The shape a client-side sync password produces: 'gcm:iv:salt:tag:' + hex.
- * Hex carries 4 bits of entropy per character, so it barely compresses — the
- * worst realistic case, and the one that has to stay inside the item cap.
+ * The server can compress the hex representation, but the underlying
+ * ciphertext lacks the repetition found in ordinary bookmark JSON.
  * Built to an exact byte length so the cap can be tested at the boundary.
  */
-function incompressiblePayload (totalBytes: number): string {
+function encryptedPayload (totalBytes: number): string {
   const prefix = '{"files":{"bookmarks.json":{"content":"gcm:'
   const suffix = '"}}}'
   const hexLen = totalBytes - prefix.length - suffix.length
@@ -88,8 +89,8 @@ describe('payloadBytes', () => {
   })
 
   test('is exact for the generated fixtures', () => {
-    expect(payloadBytes(incompressiblePayload(1024))).toBe(1024)
-    expect(payloadBytes(incompressiblePayload(MAX_SYNC_PAYLOAD)))
+    expect(payloadBytes(encryptedPayload(1024))).toBe(1024)
+    expect(payloadBytes(encryptedPayload(MAX_SYNC_PAYLOAD)))
       .toBe(MAX_SYNC_PAYLOAD)
   })
 })
@@ -99,52 +100,53 @@ describe('storedItemBytes', () => {
     for (const count of [1, 40, 400]) {
       const payload = bookmarkPayload(count)
       const { encrypted } = await enc(payload, PASSWORD)
-      expect(storedItemBytes(payload)).toBe(actualItemBytes(encrypted))
+      expect(storedItemBytes(await preparePayload(payload))).toBe(actualItemBytes(encrypted))
     }
   })
 
-  test('predicts correctly for incompressible payloads too', async () => {
-    const payload = incompressiblePayload(200 * 1024)
+  test('predicts correctly for encrypted payloads too', async () => {
+    const payload = encryptedPayload(200 * 1024)
     const { encrypted } = await enc(payload, PASSWORD)
-    expect(storedItemBytes(payload)).toBe(actualItemBytes(encrypted))
+    expect(storedItemBytes(await preparePayload(payload))).toBe(actualItemBytes(encrypted))
   })
 
   test('predicts correctly at the exact cap', async () => {
-    const payload = incompressiblePayload(MAX_SYNC_PAYLOAD)
+    const payload = encryptedPayload(MAX_SYNC_PAYLOAD)
     const { encrypted } = await enc(payload, PASSWORD)
-    expect(storedItemBytes(payload)).toBe(actualItemBytes(encrypted))
+    expect(storedItemBytes(await preparePayload(payload))).toBe(actualItemBytes(encrypted))
   })
 
-  test('a payload at the cap still fits the 400KB DynamoDB item limit, worst case', () => {
-    // Incompressible content is the worst case: gzip cannot shrink it, so the
-    // stored item is at its largest relative to the payload.
-    const item = storedItemBytes(incompressiblePayload(MAX_SYNC_PAYLOAD))
-    expect(item).toBeLessThan(400 * 1024)
+  test('the same upload size can fall on either side of the item limit', async () => {
+    const compressed = await preparePayload('x'.repeat(MAX_SYNC_PAYLOAD))
+    const encrypted = await preparePayload(encryptedPayload(MAX_SYNC_PAYLOAD))
+    expect(storedItemBytes(compressed)).toBeLessThan(MAX_SYNC_ITEM)
+    expect(storedItemBytes(encrypted)).toBeGreaterThan(MAX_SYNC_ITEM)
   })
 
-  test('gzip makes a realistic bookmark payload cheap to write', () => {
+  test('gzip makes a realistic bookmark payload cheap to write', async () => {
     const payload = bookmarkPayload(400)
-    const item = storedItemBytes(payload)
+    const item = storedItemBytes(await preparePayload(payload))
     expect(item).toBeLessThan(payloadBytes(payload) / 5)
     // 1 WCU per KB of item, so this is the per-write cost.
     expect(Math.ceil(item / 1024)).toBeLessThan(20)
   })
 
-  test('does not inflate a payload that gzip cannot help', () => {
+  test('does not inflate a payload that gzip cannot help', async () => {
     // The adaptive marker means a tiny record is stored raw, never larger
     // than the previous format would have written.
     const raw = payloadBytes('{}')
-    const expected = PER_ITEM_OVERHEAD + (2 + ID_LEN) + (6 + USER_ID_LEN) +
+    const expected = METADATA_RESERVE + (2 + ID_LEN) + (6 + USER_ID_LEN) +
       (2 + IV_HEX_LEN) + (4 + SALT_HEX_LEN) +
       (4 + 3 + Math.ceil(raw / 3) * 4 + GCM_TAG_B64_LEN)
-    expect(storedItemBytes('{}')).toBe(expected)
+    expect(storedItemBytes(await preparePayload('{}'))).toBe(expected)
   })
 })
 
 describe('limits', () => {
   test('the quoted max is the payload cap', () => {
-    expect(MAX_SYNC_PAYLOAD_KB).toBe(280)
-    expect(TOO_LARGE_MSG).toBe('sync data too large, max 280KB')
+    expect(MAX_SYNC_PAYLOAD_KB).toBe(2048)
+    expect(MAX_SYNC_ITEM).toBe(400 * 1024)
+    expect(TOO_LARGE_MSG).toBe('sync data too large, max 2048KB')
   })
 
   test('the warn threshold is below the cap', () => {
