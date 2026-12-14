@@ -1,5 +1,6 @@
 /* eslint-env jest */
 
+const { randomBytes } = require('crypto')
 const axios = require('axios')
 require('dotenv').config()
 
@@ -73,17 +74,23 @@ describe('/api/sync', () => {
     expect(r1.files['profiles.json'].content).toEqual(profiles)
   })
 
-  it('413 with a clear message when the payload exceeds the limit', async () => {
-    let err
-    try {
-      await createRequest('PUT', {
-        files: { 'bookmarks.json': { content: 'x'.repeat(300 * 1024) } }
-      })
-    } catch (e) {
-      err = e
-    }
-    expect(err).toBeDefined()
-    expect(err.response.status).toEqual(413)
-    expect(err.response.data).toContain('too large')
+  it('round-trips exactly 2 MiB and refuses one more byte before compression', async () => {
+    const overhead = Buffer.byteLength(JSON.stringify({ content: '' }))
+    const content = 'x'.repeat(2 * 1024 * 1024 - overhead)
+    expect(await createRequest('PUT', { content })).toBe('ok')
+    expect(await createRequest('GET', null)).toEqual({ content })
+    await expect(createRequest('PUT', { content: content + 'x' })).rejects.toMatchObject({
+      response: { status: 413, data: expect.stringContaining('max 2048KB') }
+    })
+  })
+
+  it('keeps the previous encrypted document when the next one exceeds the stored limit', async () => {
+    const body = { content: 'gcm:' + randomBytes(256 * 1024).toString('hex') }
+    expect(await createRequest('PUT', body)).toBe('ok')
+    const larger = { content: 'gcm:' + randomBytes(400 * 1024).toString('hex') }
+    await expect(createRequest('PUT', larger)).rejects.toMatchObject({
+      response: { status: 413, data: expect.stringContaining('max 400KB stored') }
+    })
+    expect(await createRequest('GET', null)).toEqual(body)
   })
 })

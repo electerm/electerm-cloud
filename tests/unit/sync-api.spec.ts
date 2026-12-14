@@ -1,5 +1,8 @@
 /* eslint-env jest */
 
+import { randomBytes } from 'crypto'
+import { gunzipSync } from 'zlib'
+import { MAX_SYNC_PAYLOAD } from '../../src/server/control/sync-limits'
 import sync from '../../api/sync'
 import { updateData, getData } from '../../src/server/control/data-control'
 import { verifyJwt } from '../../src/server/control/jwt'
@@ -99,29 +102,29 @@ describe('api/sync PUT', () => {
     await sync(mockReq({ method: 'PUT', body }) as any, res)
     expect(res.statusCode).toBe(0)
     expect(res.body).toBe('ok')
-    expect(mockUpdate).toHaveBeenCalledWith('data-1', JSON.stringify(body))
-    // the ciphertext must survive stringification byte for byte
-    const stored = (mockUpdate.mock.calls[0][1]) as string
-    expect(stored).toContain('gcm:' + 'ab'.repeat(64))
-    expect(stored).toContain('gcm:' + 'cd'.repeat(64))
+    const [id, prepared] = mockUpdate.mock.calls[0]
+    expect(id).toBe('data-1')
+    expect(prepared.marker).toBe('g3:')
+    expect(gunzipSync(prepared.body).toString()).toBe(JSON.stringify(body))
   })
 
-  it('413 with a clear message when the payload exceeds the item limit', async () => {
-    const big = 'x'.repeat(360 * 1024)
+  it('rejects a document under the upload limit when its stored item would be too large', async () => {
+    const big = 'gcm:' + randomBytes(400 * 1024).toString('hex')
     const res = mockRes()
     await sync(mockReq({
       method: 'PUT',
       body: { files: { 'bookmarks.json': { content: big } } }
     }) as any, res)
     expect(res.statusCode).toBe(413)
-    expect(res.body).toContain('too large')
+    expect(res.body).toContain('max 400KB stored')
+    expect(Number(res.headers['X-Sync-Item-KB'])).toBeGreaterThan(400)
     // must not even attempt the write
     expect(mockUpdate).not.toHaveBeenCalled()
   })
 
-  it('accepts a payload just under the limit', async () => {
+  it('accepts a compressible payload over the old 280KB limit', async () => {
     mockUpdate.mockResolvedValue('ok')
-    const near = 'x'.repeat(270 * 1024)
+    const near = 'x'.repeat(768 * 1024)
     const res = mockRes()
     await sync(mockReq({
       method: 'PUT',
@@ -164,7 +167,7 @@ describe('api/sync PUT', () => {
       body: { files: { 'bookmarks.json': { content: 'x' } } }
     }) as any, res)
     expect(res.statusCode).toBe(413)
-    expect(res.body).toContain('too large')
+    expect(res.body).toContain('max 400KB stored')
   })
 
   it('other write errors still propagate', async () => {
@@ -192,34 +195,37 @@ describe('api/sync PUT size accounting', () => {
   it('accepts a body exactly at the cap, and refuses one byte over', async () => {
     mockUpdate.mockResolvedValue('ok')
     const atCap = mockRes()
-    await sync(mockReq({ method: 'PUT', body: bodyOfBytes(280 * 1024) }) as any, atCap)
+    await sync(mockReq({ method: 'PUT', body: bodyOfBytes(MAX_SYNC_PAYLOAD) }) as any, atCap)
     expect(atCap.statusCode).toBe(0)
     expect(mockUpdate).toHaveBeenCalledTimes(1)
 
     const over = mockRes()
-    await sync(mockReq({ method: 'PUT', body: bodyOfBytes(280 * 1024 + 1) }) as any, over)
+    await sync(mockReq({ method: 'PUT', body: bodyOfBytes(MAX_SYNC_PAYLOAD + 1) }) as any, over)
     expect(over.statusCode).toBe(413)
+    expect(over.headers['X-Sync-Item-KB']).toBeUndefined()
     // still only the one successful write
     expect(mockUpdate).toHaveBeenCalledTimes(1)
   })
 
   it('names the max in the refusal', async () => {
     const res = mockRes()
-    await sync(mockReq({ method: 'PUT', body: bodyOfBytes(300 * 1024) }) as any, res)
+    await sync(mockReq({ method: 'PUT', body: bodyOfBytes(MAX_SYNC_PAYLOAD + 1) }) as any, res)
     expect(res.statusCode).toBe(413)
-    expect(res.body).toBe('sync data too large, max 280KB')
+    expect(res.body).toBe('sync data too large, max 2048KB')
   })
 
   it('publishes the limit on every response', async () => {
     mockUpdate.mockResolvedValue('ok')
     const put = mockRes()
     await sync(mockReq({ method: 'PUT', body: encryptedSyncPayload() }) as any, put)
-    expect(put.headers['X-Sync-Max-KB']).toBe('280')
+    expect(put.headers['X-Sync-Max-KB']).toBe('2048')
+    expect(put.headers['X-Sync-Item-Max-KB']).toBe('400')
 
     mockGet.mockResolvedValue({ id: 'data-1', data: '{}', userId: 'user-1' })
     const get = mockRes()
     await sync(mockReq({ method: 'GET' }) as any, get)
-    expect(get.headers['X-Sync-Max-KB']).toBe('280')
+    expect(get.headers['X-Sync-Max-KB']).toBe('2048')
+    expect(get.headers['X-Sync-Item-Max-KB']).toBe('400')
   })
 
   it('reports the stored item size, which gzip keeps far below the payload', async () => {
@@ -262,10 +268,20 @@ describe('api/sync PUT size accounting', () => {
     const res = mockRes()
     await sync(mockReq({
       method: 'PUT',
-      body: bodyOfBytes(Math.floor(280 * 1024 * 0.8) + 1)
+      body: bodyOfBytes(Math.floor(MAX_SYNC_PAYLOAD * 0.8) + 1)
     }) as any, res)
     expect(res.statusCode).toBe(0)
     expect(res.headers['X-Sync-Warn']).toBe('payload-near-limit')
+  })
+
+  it('warns about an almost full item even far below the upload limit', async () => {
+    mockUpdate.mockResolvedValue('ok')
+    const body = { content: 'gcm:' + randomBytes(256 * 1024).toString('hex') }
+    const res = mockRes()
+    await sync(mockReq({ method: 'PUT', body }) as any, res)
+    expect(res.body).toBe('ok')
+    expect(res.headers['X-Sync-Warn']).toBe('item-near-limit')
+    expect(Number(res.headers['X-Sync-Item-KB'])).toBeLessThanOrEqual(400)
   })
 
   it('429 with an actionable message when the table is throttled', async () => {
@@ -289,7 +305,7 @@ describe('api/sync PUT size accounting', () => {
     expect(res.statusCode).toBe(429)
     expect(res.body).toContain('retry later')
     // both numbers, so the message is actionable
-    expect(res.body).toMatch(/stored \d+KB of 280KB max/)
+    expect(res.body).toMatch(/item \d+KB of 400KB max/)
   })
 })
 

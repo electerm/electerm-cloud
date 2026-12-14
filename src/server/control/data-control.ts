@@ -1,7 +1,7 @@
 import { DataModel } from '../models/db'
 import { Data } from '../models/data-model'
 import { nanoid } from 'nanoid'
-import { enc, dec } from './enc'
+import { enc, dec, PreparedPayload } from './enc'
 
 export async function createData (data: string, userId: string): Promise<Data> {
   const { encrypted, iv, salt } = await enc(data)
@@ -27,7 +27,7 @@ export async function getData (id: string): Promise<{ id: string, data: string, 
   }
 }
 
-export async function updateData (id: string, data: string): Promise<string> {
+export async function updateData (id: string, data: PreparedPayload): Promise<string> {
   const { encrypted, iv, salt } = await enc(data)
   await DataModel.update({
     id

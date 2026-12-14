@@ -18,6 +18,14 @@
 - **端到端加密** —— 可在 electerm 中设置同步密码，书签和登录配置会在客户端以 AES-256-GCM 加密后再上传，服务端只存储密文
 - **账号** —— 登录以管理你的同步数据
 
+## 同步文档大小
+
+`PUT /api/sync` 接受最大 **2 MiB** 的 UTF-8 JSON 文档。文档经 gzip 压缩、加密和 base64 编码后，连同元数据必须能存入一条 **400 KiB** 以内的 DynamoDB 记录。结构重复的书签列表压缩率较高，使用同步密码加密的文件通常更早达到存储上限。文档过大时，服务器返回 HTTP 413，保留上次同步的数据。
+
+接口通过 `X-Sync-Max-KB` 和 `X-Sync-Item-Max-KB` 分别公布上传和存储上限。PUT 响应中的 `X-Sync-Item-KB` 表示预计存储大小。超过相应上限的 80% 时，`X-Sync-Warn` 会返回 `payload-near-limit` 或 `item-near-limit`。这些响应头中的 1 KB 等于 1024 字节。
+
+仍在本地限制上传大小为 280 KiB 的客户端需要更新后才能发送更大的文档。
+
 ## 关于 electerm
 
 开源终端/ssh/telnet/serialport/RDP/VNC/Spice/sftp/ftp客户端(Linux, Mac, Windows, Android, HarmonyOS, iOS)。
