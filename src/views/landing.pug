@@ -29,7 +29,9 @@ html(lang=lang === 'cn' ? 'zh-CN' : 'en')
             .feature
               +icon(item.icon)
               h2.feature-title= t(item.title)
-              p.feature-desc= t(item.desc)
+              //- Keep word boundaries when EthicalAds reads the compact HTML via textContent.
+              p.feature-desc= ' ' + t(item.desc) + ' '
     include partials/footer
     include partials/analytics
+    - const adKeywords = lang === 'cn' ? 'cloud' : undefined
     include partials/ads

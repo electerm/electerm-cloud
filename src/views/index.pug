@@ -32,4 +32,6 @@ html
       script(src=jsUrl, type='module')
     include partials/analytics
     block ads
+      //- The React app may still be loading when the ad client reads the page.
+      - const adKeywords = 'cloud|authentication'
       include partials/ads

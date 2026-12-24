@@ -1,7 +1,12 @@
 #ethical-ad.ethical-ad-wrapper
   - const closeAdLabel = typeof lang !== 'undefined' && lang === 'cn' ? '关闭广告' : 'Close ad'
   button.ad-close-btn(type='button' aria-label=closeAdLabel) ×
-  .ethical-ad-unit(data-ea-publisher='electermorg' data-ea-type='image' data-ea-dark-selector='html:not([data-theme="light"])')
+  .ethical-ad-unit(
+    data-ea-publisher='electermorg'
+    data-ea-type='image'
+    data-ea-keywords=adKeywords
+    data-ea-dark-selector='html:not([data-theme="light"])'
+  )
 
 script(type='module').
   const country = fetch('/api/country')
