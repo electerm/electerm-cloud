@@ -57,9 +57,10 @@
       color var(--color-text)
       background var(--color-border-light)
 
-// Ad unit visibility — always visible; JS controls type/layout
-.ethical-ad-unit
-  display block
+// Leave room for copy if only an image ad is available on a phone.
+@media (max-width: 479px)
+  .ethical-ad-unit.horizontal
+    --ea-image-width: 72px
 
 // Watermark logo in the reserved padding-bottom area (shown by JS when ad is visible)
 .site-footer
@@ -78,7 +79,7 @@
     pointer-events none
 
 // The provider populates the empty unit asynchronously.
-.ethical-ad-wrapper:has(.ethical-ad-unit:empty)
+.ethical-ad-wrapper:not(:has(.ethical-ad-unit:not(:empty)))
   background transparent
   border none
   min-height 0

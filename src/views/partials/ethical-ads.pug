@@ -1,25 +1,34 @@
-//- Dark is the default, including when no theme has been saved.
 #ethical-ad.ethical-ad-wrapper
   - const closeAdLabel = typeof lang !== 'undefined' && lang === 'cn' ? '关闭广告' : 'Close ad'
   button.ad-close-btn(type='button' aria-label=closeAdLabel) ×
-  .ethical-ad-unit.flat(data-ea-publisher='electermorg' data-ea-type='image' data-ea-dark-selector='html:not([data-theme="light"])')
+  //- Priorities group the two formats into one request for a single ad.
+  each format in ['image', 'text']
+    .ethical-ad-unit.flat(
+      id='sync-' + format
+      data-ea-publisher='electermorg'
+      data-ea-type=format
+      data-ea-priority=format === 'image' ? '10' : '1'
+      data-ea-keywords='terminal|ssh|cloud|devops'
+      data-ea-dark-selector='html:not([data-theme="light"])'
+    )
 
 script.
   (function () {
     const wrapper = document.getElementById('ethical-ad')
-    const unit = wrapper?.querySelector('.ethical-ad-unit')
-    if (!unit) return
+    const image = document.getElementById('sync-image')
+    const text = document.getElementById('sync-text')
+    if (!wrapper || !image || !text) return
     const footer = document.querySelector('footer.site-footer')
     const wide = window.matchMedia('(min-width: 1420px)')
-    const image = window.matchMedia('(min-width: 480px)')
+    const preferImage = window.matchMedia('(min-width: 480px)')
     let resizeTimer
 
     function updateLayout() {
-      const type = image.matches ? 'image' : 'text'
-      const horizontal = image.matches && !wide.matches
-      if (unit.dataset.eaType === type && unit.classList.contains('horizontal') === horizontal) return
-      unit.dataset.eaType = type
-      unit.classList.toggle('horizontal', horizontal)
+      image.classList.toggle('horizontal', !wide.matches)
+      const priority = preferImage.matches ? '10' : '1'
+      if (image.dataset.eaPriority === priority) return
+      image.dataset.eaPriority = priority
+      text.dataset.eaPriority = preferImage.matches ? '1' : '10'
       window.ethicalads?.reload?.()
     }
 
@@ -59,14 +68,14 @@ script.
           observer.observe(wrapper)
         } else {
           observer = new MutationObserver(updateSpacing)
-          observer.observe(unit, { childList: true })
+          observer.observe(wrapper, { childList: true, subtree: true })
         }
-        image.addEventListener('change', changeLayout)
+        preferImage.addEventListener('change', changeLayout)
         wide.addEventListener('change', changeLayout)
 
         wrapper.querySelector('.ad-close-btn').addEventListener('click', () => {
           clearTimeout(resizeTimer)
-          image.removeEventListener('change', changeLayout)
+          preferImage.removeEventListener('change', changeLayout)
           wide.removeEventListener('change', changeLayout)
           observer.disconnect()
           wrapper.classList.remove('ethical-ad-active')
