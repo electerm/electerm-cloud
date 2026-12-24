@@ -7,5 +7,5 @@ export interface TokenDef {
 }
 
 export interface TokenDef1 extends TokenDef {
-  show: false
+  show: boolean
 }

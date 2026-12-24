@@ -10,7 +10,6 @@ import Users from './users'
 import { UserDef, TokenDef } from './interface'
 import Logout from '../common/logout'
 import UserInfo from '../common/user-info'
-import Logo from '../common/logo'
 import Statics from './statics'
 
 export default function Admin (props: any): JSX.Element {
@@ -211,12 +210,11 @@ export default function Admin (props: any): JSX.Element {
   }, [])
 
   return (
-    <div className='wrap pd2x'>
+    <div className='wrap'>
       <Logout handleLogout={handleLogout} />
       <UserInfo user={user} />
       <Statics statics={statics} />
       <Users {...usersProps} />
-      <Logo />
       <Links />
       <Footer />
     </div>

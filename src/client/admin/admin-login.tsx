@@ -1,26 +1,12 @@
 // login page, only support login with github account
 
 import React, { useEffect, useState, JSX } from 'react'
-import { GithubFilled } from '@ant-design/icons'
-import {
-  Button,
-  Spin
-} from 'antd'
+import SignIn from '../common/sign-in'
 import fetch from '../common/fetch'
-import Links from '../common/links'
-import Footer from '../common/footer'
 import Admin from './admin'
 
-declare global {
-  interface Window {
-    et: {
-      loginUrl?: string
-    }
-  }
-}
-
 export default function AdminLogin (): JSX.Element {
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
 
   async function getUser (): Promise<void> {
@@ -28,7 +14,6 @@ export default function AdminLogin (): JSX.Element {
     await fetch('/api/admin')
       .then(res => {
         setUser(res.user)
-        console.log(res)
       })
       .catch(e => {
         console.log(e)
@@ -74,30 +59,6 @@ export default function AdminLogin (): JSX.Element {
     )
   }
   return (
-    <div className='wrap'>
-      <div className='pd3y'>
-        <img
-          src='https://electerm.org/electerm.png'
-          alt=''
-        />
-        <p className='pd1y'>
-          Electerm Cloud Admin
-        </p>
-      </div>
-      <Spin spinning={loading}>
-        <div className='pd3y'>
-          <Button
-            type='primary'
-            icon={<GithubFilled />}
-            onClick={handleLogin}
-            size='large'
-          >
-            Login with GitHub
-          </Button>
-        </div>
-      </Spin>
-      <Links />
-      <Footer />
-    </div>
+    <SignIn loading={loading} onLogin={handleLogin} admin />
   )
 }

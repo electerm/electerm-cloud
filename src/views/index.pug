@@ -9,169 +9,17 @@ html
     meta(name='author' content='ZHAO Xudong')
     link(rel='icon' href='https://electerm.org/favicon.ico' type='image/x-icon')
     include partials/theme-head
-    style.
-      #content-loading {
-        text-align: center;
-        padding: 30px 10px;
-      }
-      .pd3 {
-        padding: 15px;
-      }
-      .iblock {
-        display: inline-block;
-      }
-      #animate {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 400px;
-        z-index: -1;
-      }
-      /* EthicalAds */
-      .ethical-ad-wrapper {
-        display: none;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 998;
-        min-height: 56px;
-        align-items: center;
-        justify-content: center;
-        padding: 8px 20px;
-        background: var(--color-bg-light);
-        border-top: 1px solid var(--color-border);
-      }
-      .ethical-ad-wrapper.ethical-ad-active {
-        display: flex;
-      }
-      @media (min-width: 1420px) {
-        .ethical-ad-wrapper {
-          min-height: auto;
-          bottom: 24px;
-          left: auto;
-          right: 24px;
-          z-index: 999;
-          padding: 0;
-          border: none;
-          max-width: 300px;
-          background: var(--color-bg);
-          border-radius: 10px;
-          box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
-        }
-        .ethical-ad-wrapper.ethical-ad-active {
-          display: block;
-        }
-      }
-      @media (max-width: 1419px) {
-        body {
-          padding-bottom: 56px;
-        }
-      }
-      /* Ad unit visibility — always visible; JS controls type/layout */
-      .ethical-ad-unit {
-        display: block;
-      }
-      /* Carbon Ads */
-      .carbon-ad-wrapper {
-        display: none;
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        z-index: 998;
-        min-height: 56px;
-        align-items: center;
-        justify-content: center;
-        padding: 8px 20px;
-        background: var(--color-bg-light);
-        border-top: 1px solid var(--color-border);
-      }
-      .carbon-ad-wrapper.carbon-ad-active {
-        display: flex;
-      }
-      @media (min-width: 1420px) {
-        .carbon-ad-wrapper {
-          min-height: auto;
-          bottom: 24px;
-          left: auto;
-          right: 24px;
-          z-index: 999;
-          padding: 0;
-          border: none;
-          max-width: 300px;
-          background: var(--color-bg);
-          border-radius: 10px;
-          box-shadow: 0 10px 15px -3px rgba(0,0,0,0.08), 0 4px 6px -4px rgba(0,0,0,0.04);
-        }
-        .carbon-ad-wrapper.carbon-ad-active {
-          display: block;
-        }
-      }
     - if (!dev)
       link(rel='stylesheet', href=cssUrl)
 
   body
-    .app-toolbar.app-preferences
-      #app-controls
-      include partials/theme-toggle
-    #content-loading
-      .pd3
-        img.iblock(src='https://electerm.org/electerm.png', alt='', height=80)
-      .pd3
-        | loading...
-    #container
-    #animate
-    //- .rain
-    //-   .left
-    //-   .left.center
-    //-   .right.center
-    //-   .right
-    //-   - for (var i=0; i<500; i++ )
-    //-     .drop
-
-    script(async, src='https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js')
-    script.
-      window.et = {
-        loginUrl: '!{loginUrl}'
-      }
-    script(type='importmap').
-      {
-        "imports": {
-          "three": "https://unpkg.com/three@0.155.0/build/three.module.js",
-          "universe-bg": "//unpkg.com/universe-bg/dist/universe-bg.mjs"
-        }
-      }
-    script(async, src='https://unpkg.com/es-module-shims@1.6.3/dist/es-module-shims.js')
-    script.
-      window.et = {
-        loginUrl: '!{loginUrl}'
-      }
-    script(type='importmap').
-      {
-        "imports": {
-          "three": "https://unpkg.com/three@0.155.0/build/three.module.js",
-          "universe-bg": "//unpkg.com/universe-bg/dist/universe-bg.mjs"
-        }
-      }
-    script(crossorigin, type='module', src='//unpkg.com/three@0.155.0/build/three.module.js')
-    script(crossorigin, type='module', src='//unpkg.com/universe-bg/dist/universe-bg.mjs')
-    script(type='module').
-      import UniverseBg from 'universe-bg'
-      window.x = new UniverseBg({
-        className: 'animate',
-        // shootingStarCount: 150,
-        // starCount: 1000,
-        // starSize: 30,
-        shootingStarSize: 0.4,
-        shootingStarColor: 0x666666,
-        starColor: 0x666666,
-        bgColor: 0xffffff
-        // starDistance: 80,
-        // shootingStarDistance: 40
-      })
-
+    header.app-header
+      .app-toolbar
+        include partials/brand
+        #app-controls
+        include partials/theme-toggle
+    #content-loading(role='status') Loading…
+    main#container
     - if (dev)
       script(type='module').
         import { injectIntoGlobalHook } from '/@react-refresh'
@@ -183,4 +31,5 @@ html
     - else
       script(src=jsUrl, type='module')
     include partials/analytics
-    include partials/ads
+    block ads
+      include partials/ads

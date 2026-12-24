@@ -90,6 +90,7 @@ export default function UserTokens (props: any): JSX.Element {
           dataSource={tokens}
           rowKey='id'
           size='small'
+          scroll={{ x: 620 }}
           pagination={false}
         />
       </Spin>

@@ -11,9 +11,12 @@ export default function ThemeProvider ({ children }: React.PropsWithChildren): R
   const config = React.useMemo(() => ({
     algorithm: dark ? theme.darkAlgorithm : theme.defaultAlgorithm,
     token: {
-      colorPrimary: dark ? '#60a5fa' : '#2563eb',
-      colorBgBase: dark ? '#0f172a' : '#ffffff',
-      colorTextLightSolid: dark ? '#07111f' : '#ffffff'
+      fontFamily: 'var(--font-sans)',
+      borderRadius: 8,
+      controlHeight: 36,
+      colorPrimary: dark ? '#bcfa52' : '#39750d',
+      colorBgBase: dark ? '#090c0b' : '#ffffff',
+      colorTextLightSolid: dark ? '#101506' : '#ffffff'
     }
   }), [dark])
 

@@ -6,7 +6,7 @@ import {
   Spin
 } from 'antd'
 import {
-  CloseCircleFilled,
+  DeleteOutlined,
   CopyOutlined,
   ReloadOutlined,
   EyeFilled,
@@ -25,7 +25,6 @@ export default function Tokens (props: any): JSX.Element {
     reToken,
     delToken,
     toggleTokenShow,
-    even,
     downloadData,
     previewData,
     onEdit
@@ -67,106 +66,69 @@ export default function Tokens (props: any): JSX.Element {
   function openEdit (): void {
     onEdit(id, name)
   }
-  const loading = props.loading === id
-  const cls = even as boolean
-    ? 'pd2 token-item even'
-    : 'pd2 token-item'
+  const loading = props.loading === id || props.loading === dataId
+  const visibilityLabel = t(show ? 'hideToken' : 'showToken')
   return (
     <Spin spinning={loading}>
-      <div className={cls}>
-        <div className='pd1b'>
-          <span className='token-name-wrap mg2r'>
-            <b className='color-blue mg1r font16'>{name ?? 'Token noname'}</b>
-            <EditOutlined
-              className='pointer edit-token-icon'
+      <article className='token-item'>
+        <div className='token-heading'>
+          <div>
+            {(name ?? '').trim() === '' ? t('unnamedToken') : name}
+            <Button
+              type='text'
+              icon={<EditOutlined />}
               onClick={openEdit}
+              aria-label={t('editToken')}
+              title={t('editToken')}
             />
-          </span>
-          <span>
-            <span className='font13 color-grey mg1r'>{t('lastUseTime')}:</span>
-            <b>{dayjs(lastUseTime).format('YYYY-MM-DD HH:mm:ss')}</b>
-          </span>
-          <span className='mg1l'>
-            <span className='font13 color-grey mg1r'>{t('useCount')}:</span>
-            <b>{useCount}</b>
-          </span>
-        </div>
-        <div className='pd1b wordbreak token-str'>
-          <span className='mg1r mg1b'>{t('accessToken')}:</span>
-          {
-            show
-              ? <span className='color-grey'>{id}</span>
-              : <span className='color-grey'>{id.slice(0, 42)}...{id.slice(-3)}</span>
-          }
-          {
-            show
-              ? <EyeInvisibleOutlined
-                  className='pointer mg1l token-control'
-                  onClick={toggle}
-                />
-              : <EyeFilled
-                  className='pointer mg1l token-control'
-                  onClick={toggle}
-                />
-          }
-          <div className='pd1y token-control'>
-            <Button
-              onClick={copy}
-              className='mg1r mg1b'
-              size='small'
-              icon={<CopyOutlined />}
-            >
-              {t('copy')}
-            </Button>
-            <Popconfirm
-              title={t('areYouSureToRegenerate')}
-              onConfirm={re}
-              okText='Yes'
-              cancelText='No'
-            >
-              <Button
-                className='mg1r mg1b'
-                size='small'
-                icon={<ReloadOutlined />}
-              >
-                {t('regenerate')}
-              </Button>
-            </Popconfirm>
-            <Popconfirm
-              title={t('areYouSureToDelete')}
-              onConfirm={del}
-              okText='Yes'
-              cancelText='No'
-            >
-              <Button
-                className='mg1r mg1b'
-                size='small'
-                icon={<CloseCircleFilled />}
-              >
-                {t('delete')}
-              </Button>
-            </Popconfirm>
-            <Button
-              type='dashed'
-              onClick={preview}
-              size='small'
-              className='mg1r mg1b'
-              icon={<JavaScriptOutlined />}
-            >
-              {t('previewData')}
-            </Button>
-            <Button
-              type='dashed'
-              onClick={download}
-              size='small'
-              className='mg1r mg1b'
-              icon={<DownloadOutlined />}
-            >
-              {t('downloadData')}
-            </Button>
+          </div>
+          <div className='token-meta'>
+            <span>{t('lastUseTime')}: {useCount === 0 ? t('never') : dayjs(lastUseTime).format('YYYY-MM-DD HH:mm:ss')}</span>
+            <span>{t('useCount')}: {useCount}</span>
           </div>
         </div>
-      </div>
+        <div className='token-value'>
+          <code>{show ? id : '••••••••' + id.slice(-4)}</code>
+          <Button
+            type='text'
+            icon={show ? <EyeInvisibleOutlined /> : <EyeFilled />}
+            onClick={toggle}
+            aria-label={visibilityLabel}
+            title={visibilityLabel}
+          />
+          <Button onClick={copy} icon={<CopyOutlined />}>
+            {t('copy')}
+          </Button>
+        </div>
+        <div className='token-actions'>
+          <Button onClick={preview} icon={<JavaScriptOutlined />}>
+            {t('previewData')}
+          </Button>
+          <Button onClick={download} icon={<DownloadOutlined />}>
+            {t('downloadData')}
+          </Button>
+          <Popconfirm
+            title={t('areYouSureToRegenerate')}
+            onConfirm={re}
+            okText={t('regenerate')}
+            cancelText={t('cancel')}
+          >
+            <Button icon={<ReloadOutlined />}>
+              {t('regenerate')}
+            </Button>
+          </Popconfirm>
+          <Popconfirm
+            title={t('areYouSureToDelete')}
+            onConfirm={del}
+            okText={t('delete')}
+            cancelText={t('cancel')}
+          >
+            <Button danger icon={<DeleteOutlined />}>
+              {t('delete')}
+            </Button>
+          </Popconfirm>
+        </div>
+      </article>
     </Spin>
   )
 }

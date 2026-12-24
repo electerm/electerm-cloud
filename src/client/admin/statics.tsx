@@ -4,16 +4,15 @@ interface StaticResult {
   [key: string]: number
 }
 
-export default function Statics (props: any): JSX.Element {
-  const res = props.statics as StaticResult
+export default function Statics ({ statics }: { statics: StaticResult }): JSX.Element {
   return (
-    <div>
-      <h2>Statics</h2>
-      <div>
-        <div>User Count: {res.userCount ?? 0}</div>
-        <div>Token Count: {res.tokenCount ?? 0}</div>
-        <div>Token Use Count: {res.tokenUseCount ?? 0}</div>
-      </div>
-    </div>
+    <section className='admin-overview'>
+      <h2>Admin overview</h2>
+      <dl>
+        <div><dt>Users</dt><dd>{statics.userCount ?? 0}</dd></div>
+        <div><dt>Tokens</dt><dd>{statics.tokenCount ?? 0}</dd></div>
+        <div><dt>Token uses</dt><dd>{statics.tokenUseCount ?? 0}</dd></div>
+      </dl>
+    </section>
   )
 }

@@ -15,7 +15,7 @@ export default function Logout (props: any): JSX.Element {
       <div className='account-actions'>
         <Button
           onClick={props.handleLogout}
-          size='small'
+          type='text'
           icon={<LogoutOutlined />}
         >
           {t('logout')}

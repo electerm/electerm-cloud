@@ -10,22 +10,24 @@ export default function Tokens (props: any): JSX.Element {
   const disable = props.loading === 'add'
   return (
     <div className='tokens pd1y'>
-      <h2 className='fix'>
-        <span className='fleft'>{t('tokens')}</span>
-        <span className='fright'>
-          <Button
-            onClick={props.handleAdd}
-            loading={disable}
-            size='small'
-            icon={<PlusCircleFilled />}
-          >
-            {t('createNewToken')}
-          </Button>
-        </span>
+      <h2>
+        {t('tokens')}
+        <Button
+          onClick={props.handleAdd}
+          loading={disable}
+          disabled={isLoading}
+          type='primary'
+          icon={<PlusCircleFilled />}
+        >
+          {t('createNewToken')}
+        </Button>
       </h2>
       <Spin spinning={isLoading}>
+        {props.tokens.length === 0 && (
+          <div className='empty-tokens'>{!isLoading && t('noTokens')}</div>
+        )}
         {
-          props.tokens.map((token: TokenDef, i: number) => {
+          props.tokens.map((token: TokenDef) => {
             const itemProps = {
               token,
               reToken: props.reToken,
@@ -34,8 +36,7 @@ export default function Tokens (props: any): JSX.Element {
               loading: props.loading,
               downloadData: props.downloadData,
               previewData: props.previewData,
-              onEdit: props.onEdit,
-              even: i % 2 === 0
+              onEdit: props.onEdit
             }
             return (
               <Token

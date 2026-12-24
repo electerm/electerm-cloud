@@ -1,47 +1,39 @@
 import { cn } from './cn'
 import { en } from './en'
 
-export function getBrowserLanguage (): string {
-  const defaultLanguage = 'en-US' // Default to English if detection fails
+type Language = 'en' | 'zh'
 
-  if (typeof window === 'undefined') {
-    return defaultLanguage // Return default if not in browser environment
-  }
-
-  // Get the browser's language
-  const browserLang = window.navigator.language ?? defaultLanguage
-
-  // Get the first two characters of the language code (e.g., 'en-US' becomes 'en')
-  const langCode = browserLang.split('-')[0].toLowerCase()
-
-  // Add your supported languages here
-  const supportedLanguages = ['en', 'cn']
-
-  // Check if the detected language is supported, otherwise return default
-  return supportedLanguages.includes(langCode) ? langCode : defaultLanguage
+export function getBrowserLanguage (): Language {
+  return typeof window !== 'undefined' && window.navigator.language.startsWith('zh') ? 'zh' : 'en'
 }
 
-export function getLang (): string {
-  const {
-    lang,
-    localStorage
-  } = window as any
-  if (lang !== undefined) {
-    return lang
-  }
-  let langLs = localStorage.getItem('lang')
-  if (langLs !== null) {
-    ;(window as any).lang = langLs
-    return langLs
-  }
-  langLs = getBrowserLanguage()
-  localStorage.setItem('lang', langLs)
-  ;(window as any).lang = langLs
-  return lang
+export function getLang (): Language {
+  const saved = localStorage.getItem('lang')
+  if (saved === 'zh' || saved === 'cn') return 'zh'
+  return saved === 'en' ? 'en' : getBrowserLanguage()
 }
 
 export function t (key: string): string {
-  const lang = getLang()
-  const obj = lang === 'en' ? en : cn
+  const obj = getLang() === 'en' ? en : cn
   return obj[key] ?? key
+}
+
+// Carry the language from the localized landing page through sign-in.
+export function initLanguage (): void {
+  const url = new URL(window.location.href)
+  const lang = url.searchParams.get('lang')
+  if (lang === 'en' || lang === 'zh') {
+    localStorage.setItem('lang', lang)
+    url.searchParams.delete('lang')
+    history.replaceState(history.state, '', url)
+  }
+  if (getLang() === 'zh') {
+    document.documentElement.lang = 'zh-CN'
+    document.querySelector('.brand')?.setAttribute('href', '/zh-cn')
+    const theme = document.querySelector('.theme-toggle')
+    theme?.setAttribute('aria-label', '深色主题')
+    theme?.setAttribute('title', '深色主题')
+  } else {
+    document.documentElement.lang = 'en'
+  }
 }

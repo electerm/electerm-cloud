@@ -1,0 +1,23 @@
+mixin icon(name)
+  svg.icon(data-icon=name viewBox="0 0 24 24" width=20 height=20 fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true")
+    case name
+      when 'external'
+        path(d="M6 18 18 6M6 6h12v12")
+      when 'globe'
+        circle(cx=12 cy=12 r=9.5)
+        ellipse(cx=12 cy=12 rx=4 ry=9.5)
+        path(d="M2.5 12h19")
+      when 'book'
+        path(d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15")
+      when 'github'
+        path(fill="currentColor" stroke="none" d="M12 .7a11.5 11.5 0 0 0-3.64 22.4c.58.1.79-.25.79-.56v-2.14c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.04-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.95.11-.74.41-1.25.74-1.54-2.56-.29-5.25-1.28-5.25-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11.1 11.1 0 0 1 5.78 0c2.19-1.49 3.16-1.18 3.16-1.18.63 1.59.23 2.76.11 3.05a4.47 4.47 0 0 1 1.19 3.1c0 4.42-2.7 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.15c0 .31.21.67.79.56A11.5 11.5 0 0 0 12 .7Z")
+      when 'shield'
+        path(d="M12 2 3.5 5.5v6Q4 18.5 12 22q8-3.5 8.5-10.5v-6Z M8.5 12l2.5 2.5 5-5")
+      when 'sync'
+        path(d="M3 10a9 9 0 0 1 15-4l3 3m0-6v6h-6M21 14a9 9 0 0 1-15 4l-3-3m0 6v-6h6")
+      when 'gift'
+        rect(x=2 y=8 width=20 height=4 rx=1)
+        path(d="M4 12v9h16v-9M12 8v13m0-13C11-1 1 2 6 7q1 1 6 1c1-9 11-6 6-1q-1 1-6 1")
+      when 'key'
+        path(d="M14 14a6 6 0 1 0-4-4l-8 8v4h4v-3h3v-3h3z")
+        circle(cx=16.5 cy=7.5 r=1)

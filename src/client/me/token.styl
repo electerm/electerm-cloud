@@ -1,36 +1,96 @@
-.token-item
-  .edit-token-icon
-  .token-control
-    display none
-  &:hover
-    .edit-token-icon
-    .token-control
-      display inline-block
-.color-grey
-  color var(--color-text-lighter)
-.token-str
-  font-family monospace
-.token-name-wrap
-  display inline-block
-  width 200px
-  overflow hidden
-  text-overflow ellipsis
-  white-space nowrap
-.data-preview-wrap
-  max-height 500px
-  overflow auto
-.font13
+.tokens h2, .token-heading, .token-value, .token-actions, .token-meta
+  display flex
+  align-items center
+  gap 12px
+
+.tokens h2, .token-heading
+  flex-wrap wrap
+  justify-content space-between
+
+.token-item, .empty-tokens
+  padding 24px
+  border-radius 14px
+  border 1px solid var(--color-border)
+  margin-top 16px
+  background var(--color-bg-light)
+
+.empty-tokens
+  color var(--color-text-light)
+  text-align center
+  padding-block 48px
+
+.token-heading
+  font-size 17px
+  font-weight 600
+  letter-spacing -.02em
+
+.token-meta
+  flex-wrap wrap
+  gap 4px 16px
   font-size 13px
-.font16
-  font-size 16px
-.danger-zone
-  border 1px solid rgba(245, 34, 45, 0.35)
+  font-weight 400
+  color var(--color-text-light)
+  letter-spacing normal
+
+.token-value
+  padding 8px 12px
+  margin-block 14px
+  background var(--color-bg)
   border-radius 8px
-  background var(--color-danger-bg)
-  padding 16px
-  // keep the destructive action well clear of the main user functions above
-  margin-top 100px
-  .danger-zone-title
-    font-size 16px
+  font-size 14px
+  color var(--color-text-light)
+  code
+    flex 1
+    min-width 0
+    overflow-wrap anywhere
+
+.token-actions
+  flex-wrap wrap
+  gap 8px
+
+.data-preview-wrap
+  max-height 50vh
+  overflow auto
+
+.danger-zone
+  margin-top 32px
+  border 1px solid var(--color-border-light)
+  border-radius 12px
+  padding-inline 18px
+  summary
+    cursor pointer
+    padding-block 14px
+    font-size 15px
+    font-weight 600
+    color var(--color-text-light)
+  &[open]
+    border-color rgba(245, 34, 45, 0.3)
+    background var(--color-danger-bg)
+    padding-bottom 18px
+  &[open] summary, summary:hover
     color var(--color-danger)
-    margin-bottom 8px
+  p
+    font-size 14px
+    margin-bottom 20px
+    color var(--color-text-light)
+
+@media (max-width: 540px)
+  .token-item
+    padding 16px
+  .tokens h2
+    font-size 19px
+  .token-value
+    gap 4px
+    .ant-btn
+      padding-inline 6px
+  .token-actions
+    display grid
+    grid-template-columns repeat(2, minmax(0, 1fr))
+    .ant-btn
+      padding 0 4px
+      font-size 13px
+      gap 4px
+
+@media (max-width: 370px)
+  .token-actions .ant-btn-icon
+    display none

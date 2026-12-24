@@ -1,10 +1,11 @@
 import React from 'react'
+import { getLang, t } from '../locales/lang'
 
 export default function Links (): JSX.Element {
   const links = [
     {
-      url: '/',
-      title: 'Home Page'
+      url: getLang() === 'zh' ? '/zh-cn' : '/',
+      title: t('backToHome')
     },
     {
       url: 'https://electerm.org',
@@ -40,7 +41,7 @@ export default function Links (): JSX.Element {
     },
     {
       url: 'https://github.com/electerm/electerm/wiki/Know-issues',
-      title: 'Know issues'
+      title: 'Known issues'
     },
     {
       url: 'https://github.com/electerm/electerm/wiki/Troubleshoot',
@@ -56,17 +57,13 @@ export default function Links (): JSX.Element {
     }
   ]
   return (
-    <div>
-      <h2>Links</h2>
-      <div className='pd2y'>
-        {
-          links.map(item => (
-            <div key={item.url} className='pd1b'>
-              <a target='_blank' rel='noreferrer' href={item.url}>{item.title}</a>
-            </div>
-          ))
-        }
+    <section className='resources'>
+      <h2>{t('resources')}</h2>
+      <div className='resource-links'>
+        {links.map(item => (
+          <a key={item.url} target='_blank' rel='noreferrer' href={item.url}>{item.title}</a>
+        ))}
       </div>
-    </div>
+    </section>
   )
 }

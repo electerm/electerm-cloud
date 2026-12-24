@@ -1,35 +1,35 @@
-// Landing page template
-//- Expected variables: landingData, headerLinks, headerUrls, footerSections, siteMeta, lang, t, cssUrl, canonicalPath
 doctype html
 html(lang=lang === 'cn' ? 'zh-CN' : 'en')
   head
     include partials/head
   body
     include partials/header
-
     main.landing-main
-      //- Hero Section
       section.hero
         .hero-inner
-          .hero-logo
-            img.hero-logo-img(src='https://electerm.org/electerm.png' alt='electerm' height='120')
-            span.hero-cloud= t(landingData.hero.title)
-          h1.hero-title= t(landingData.hero.subtitle)
-          p.hero-desc= t(landingData.hero.description)
-          .hero-actions
-            a.hero-cta(href='/app')= t(landingData.hero.cta)
+          - const hero = landingData.hero
+          .hero-copy
+            p.hero-badge= t(hero.badge)
+            h1.hero-title
+              = t(hero.title)
+              span= t(hero.accent)
+            p.hero-desc= t(hero.description)
+            .hero-actions
+              a.hero-cta(href=lang === 'cn' ? '/app?lang=zh' : '/app?lang=en')
+                +icon('github')
+                = t(hero.cta)
+              a.hero-guide(href=lang === 'cn' ? 'https://docs.electerm.org/zh-cn/sync/' : 'https://docs.electerm.org/sync/' target='_blank' rel='noopener noreferrer')
+                +icon('book')
+                = t(hero.guide)
+          .hero-art(aria-hidden='true')
 
-      //- Features Section
-      section.features
-        .features-inner
-          h2.section-title= t(landingData.features.title)
-          .features-grid
-            each item in landingData.features.items
-              .feature-card
-                .feature-icon= item.icon
-                h3.feature-title= t(item.title)
-                p.feature-desc= t(item.desc)
-
+      section.features(aria-label=t(landingData.features.title))
+        .features-grid
+          each item in landingData.features.items
+            .feature
+              +icon(item.icon)
+              h2.feature-title= t(item.title)
+              p.feature-desc= t(item.desc)
     include partials/footer
     include partials/analytics
     include partials/ads

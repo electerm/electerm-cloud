@@ -2,8 +2,9 @@ import { createRoot } from 'react-dom/client'
 import React from 'react'
 import App from '../login/login'
 import ThemeProvider from '../common/theme-provider'
+import { initLanguage } from '../locales/lang'
 import './app.styl'
-// import './style.scss'
 
+initLanguage()
 const root = createRoot(document.getElementById('container') as HTMLElement)
 root.render(<ThemeProvider><App /></ThemeProvider>)

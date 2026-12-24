@@ -12,7 +12,6 @@ import Footer from '../common/footer'
 import Tokens from './tokens'
 import Logout from '../common/logout'
 import UserInfo from '../common/user-info'
-import Logo from '../common/logo'
 import { TokenDef, TokenDef1 } from './interface'
 import { t } from '../locales/lang'
 import './token.styl'
@@ -97,7 +96,6 @@ function parseNestedJSON (obj: Object | string | null): Object | string | null {
 }
 
 export default function Me (props: any): JSX.Element {
-  const [txt, setTxt] = useState('')
   const tokenNameRef = useRef('')
   const deleteConfirmRef = useRef('')
   const [loading, setLoading] = useState('')
@@ -107,12 +105,11 @@ export default function Me (props: any): JSX.Element {
     handleLogout
   } = props
 
-  function downloadData (content: string = txt): void {
+  function downloadData (content: string): void {
     downLoadJson(content, 'electerm-data.json')
   }
 
   function onPreview (text: string): void {
-    setTxt(text)
     const { pretty, encryptedFiles } = buildPreview(text)
     Modal.info({
       title: t('previewData'),
@@ -140,13 +137,13 @@ export default function Me (props: any): JSX.Element {
           </div>
           <p>
             <Button
-              onClick={() => downloadData()}
+              onClick={() => downloadData(text)}
               icon={<DownloadOutlined />}
             >
               {t('download')}
             </Button>
             <Button
-              onClick={copyData}
+              onClick={() => copyData(text)}
               icon={<CopyOutlined />}
               className='mg1l'
             >
@@ -162,7 +159,6 @@ export default function Me (props: any): JSX.Element {
     setLoading(id)
     fetch('/api/get-data', { id })
       .then(res => {
-        setTxt(res.text)
         onPreview(res.text)
         setLoading('')
       })
@@ -209,7 +205,7 @@ export default function Me (props: any): JSX.Element {
 
   function handleAdd (): void {
     Modal.confirm({
-      title: 'Create a new token',
+      title: t('createNewToken'),
       content: renderTokenNameInput(''),
       okText: t('save'),
       cancelText: t('cancel'),
@@ -243,18 +239,9 @@ export default function Me (props: any): JSX.Element {
   }
 
   function toggleTokenShow (id: string): void {
-    setTokens((tokens: TokenDef1[]): TokenDef1[] => {
-      return tokens.map((d: TokenDef1) => {
-        if (d.id === id) {
-          const r = {
-            ...d,
-            show: !d.show
-          }
-          return r as TokenDef1
-        }
-        return d
-      })
-    })
+    setTokens(tokens => tokens.map(token => (
+      token.id === id ? { ...token, show: !token.show } : token
+    )))
   }
 
   function getTokens (): void {
@@ -300,7 +287,7 @@ export default function Me (props: any): JSX.Element {
         const newToken = res.token as TokenDef
         setTokens(tokens => tokens.map((d) => {
           if (d.id === id) {
-            return { ...d, ...newToken }
+            return { ...d, ...newToken, show: false }
           }
           return d
         }))
@@ -332,8 +319,8 @@ export default function Me (props: any): JSX.Element {
       })
   }
 
-  function copyData (): void {
-    void navigator.clipboard.writeText(txt)
+  function copyData (text: string): void {
+    void navigator.clipboard.writeText(text)
     void message.success('Data Copied')
   }
 
@@ -392,7 +379,9 @@ export default function Me (props: any): JSX.Element {
 
   function onEdit (id: string, name: string): void {
     Modal.confirm({
-      title: 'Edit token',
+      title: t('editToken'),
+      okText: t('save'),
+      cancelText: t('cancel'),
       content: renderTokenNameInput(name),
       onOk: () => {
         editToken(id)
@@ -417,15 +406,15 @@ export default function Me (props: any): JSX.Element {
   }, [])
 
   return (
-    <div className='wrap pd2x'>
+    <div className='wrap'>
       <Logout handleLogout={handleLogout} />
       <UserInfo user={user} />
       <div className='pd2y'>
         <Tokens {...tokensProps} />
       </div>
-      <div className='danger-zone pd2y'>
-        <h2 className='danger-zone-title'>{t('dangerZone')}</h2>
-        <p className='color-grey'>{t('dangerZoneDesc')}</p>
+      <details className='danger-zone'>
+        <summary>{t('dangerZone')}</summary>
+        <p>{t('dangerZoneDesc')}</p>
         <Button
           danger
           icon={<DeleteOutlined />}
@@ -434,8 +423,7 @@ export default function Me (props: any): JSX.Element {
         >
           {t('deleteAccount')}
         </Button>
-      </div>
-      <Logo />
+      </details>
       <Links />
       <Footer />
     </div>

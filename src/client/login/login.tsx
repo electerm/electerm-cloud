@@ -1,30 +1,12 @@
 // login page, only support login with github account
 
 import React, { useEffect, useState, JSX } from 'react'
-import { GithubFilled } from '@ant-design/icons'
-import {
-  Button,
-  Spin
-} from 'antd'
+import SignIn from '../common/sign-in'
 import fetch from '../common/fetch'
 import Me from '../me/me'
-import Links from '../common/links'
-import Footer from '../common/footer'
-import LangSelect from '../locales/lang-select'
-import AppControls from '../common/app-controls'
-import Logo from '../common/logo'
-import { t } from '../locales/lang'
-
-declare global {
-  interface Window {
-    et: {
-      loginUrl?: string
-    }
-  }
-}
 
 export default function Login (): JSX.Element {
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [user, setUser] = useState(null)
 
   async function getUser (): Promise<void> {
@@ -77,30 +59,6 @@ export default function Login (): JSX.Element {
     )
   }
   return (
-    <div className='wrap'>
-      <AppControls><LangSelect /></AppControls>
-      <Logo />
-      <Spin spinning={loading}>
-        <div className='pd3y'>
-          <Button
-            type='primary'
-            icon={<GithubFilled />}
-            onClick={handleLogin}
-            size='large'
-          >
-            {t('loginWithGitHub')}
-          </Button>
-          <p className='login-agreement-notice'>
-            {t('loginAgreeNotice')}
-            {' '}
-            <a href='/agreement' target='_blank' rel='noreferrer'>
-              {t('agreement')}
-            </a>
-          </p>
-        </div>
-      </Spin>
-      <Links />
-      <Footer />
-    </div>
+    <SignIn loading={loading} onLogin={handleLogin} />
   )
 }

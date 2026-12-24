@@ -1,4 +1,5 @@
 import React from 'react'
+import { getLang, t } from '../locales/lang'
 
 export default function Footer (): JSX.Element {
   const links = [
@@ -7,28 +8,30 @@ export default function Footer (): JSX.Element {
       title: '@ZHAO Xudong'
     },
     {
-      url: '/agreement',
-      title: 'Agreement'
+      url: getLang() === 'zh' ? '/zh-cn/agreement' : '/agreement',
+      title: t('agreement')
+    },
+    {
+      url: getLang() === 'zh' ? '/zh-cn/privacy' : '/privacy',
+      title: t('privacy')
     }
   ]
   return (
-    <div className='footer pd2y'>
+    <footer className='footer'>
       {
-        links.map((item, i) => {
-          const cls = i === 0 ? '' : 'mg2l'
+        links.map(item => {
           return (
             <a
               target='_blank'
               rel='noreferrer'
               href={item.url}
               key={item.url}
-              className={cls}
             >
               {item.title}
             </a>
           )
         })
       }
-    </div>
+    </footer>
   )
 }

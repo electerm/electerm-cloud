@@ -1,8 +1,17 @@
 import { Lang } from './interface'
 
 export const cn: Lang = {
-  logout: '注销登录',
-  loginWithGitHub: '使用 GitHub账户 登录',
+  logout: '退出登录',
+  signIn: '登录 Electerm Cloud',
+  signInDesc: '管理同步令牌，访问已保存的数据。',
+  resources: '相关资源',
+  privacy: '隐私政策',
+  editToken: '编辑令牌',
+  showToken: '显示令牌',
+  hideToken: '隐藏令牌',
+  unnamedToken: '未命名令牌',
+  never: '从未使用',
+  loginWithGitHub: '使用 GitHub 登录',
   loginAgreeNotice: '登录即表示您同意',
   agreement: '使用协议',
   agreementContent: `使用本应用程序，即表示您同意这些条款和条件。本应用程序允许您使用 GitHub 账户登录并同步您的数据。
@@ -31,7 +40,7 @@ export const cn: Lang = {
   accessToken: '访问令牌',
   save: '保存',
   cancel: '取消',
-  noTokens: '没有令牌',
+  noTokens: '创建令牌，将 Electerm 连接到你的账户。',
   copy: '复制',
   more: '更多',
   betaVersion: 'Beta 版本',

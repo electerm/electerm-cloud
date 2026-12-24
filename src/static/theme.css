@@ -1,44 +1,109 @@
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/inter-latin-wght-normal.woff2') format('woff2');
+}
+
 :root {
   color-scheme: dark;
-  --color-primary: #60a5fa;
-  --color-primary-dark: #93c5fd;
-  --color-text: #f1f5f9;
-  --color-text-light: #cbd5e1;
-  --color-text-lighter: #94a3b8;
-  --color-bg: #0f172a;
-  --color-bg-light: #1e293b;
-  --color-border: #334155;
-  --color-border-light: #334155;
-  --color-on-primary: #07111f;
-  --color-danger: #fca5a5;
-  --color-danger-bg: #451a22;
-  --color-header: rgba(15,23,42,.92);
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --color-primary: #bcfa52;
+  --color-primary-dark: #d3ff89;
+  --color-text: #f6f8f6;
+  --color-text-light: #b5bdb9;
+  --color-text-lighter: #99a39e;
+  --color-bg: #090c0b;
+  --color-bg-light: #101412;
+  --color-border: #343b37;
+  --color-border-light: #232925;
+  --color-on-primary: #101506;
+  --color-danger: #ff9999;
+  --color-danger-bg: #201315;
+  --color-header: rgba(9,12,11,.95);
+  --scene: url('/cloud-night.webp');
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --color-primary: #2563eb;
-  --color-primary-dark: #1d4ed8;
-  --color-text: #0f172a;
-  --color-text-light: #475569;
-  --color-text-lighter: #64748b;
-  --color-bg: #ffffff;
-  --color-bg-light: #f8fafc;
-  --color-border: #cbd5e1;
-  --color-border-light: #e2e8f0;
-  --color-on-primary: #ffffff;
-  --color-danger: #b91c1c;
-  --color-danger-bg: #fff1f0;
-  --color-header: rgba(255,255,255,.92);
+  --color-primary: #39750d;
+  --color-primary-dark: #285805;
+  --color-text: #10190f;
+  --color-text-light: #415044;
+  --color-text-lighter: #58685c;
+  --color-bg: #fafcf8;
+  --color-bg-light: #f0f5ed;
+  --color-border: #c2cfc1;
+  --color-border-light: #dce4da;
+  --color-on-primary: #fff;
+  --color-danger: #ae2020;
+  --color-danger-bg: #fff4f4;
+  --color-header: rgba(250,252,248,.95);
+  --scene: url('/cloud-day.webp');
 }
 
 body {
+  margin: 0;
   background-color: var(--color-bg);
   color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
 
 :root:not([data-theme="light"]) img[src="https://electerm.org/electerm.png"] {
   filter: invert(1);
+}
+
+/* Scale the wordmark with the lake, even when the sign-in panel crops the sides. */
+.hero-art::after, .sign-in-art::after {
+  content: "";
+  position: absolute;
+  top: 90%;
+  left: 50%;
+  height: 15%;
+  aspect-ratio: 3;
+  transform: translate(-56%, -50%) scaleY(.9);
+  background: url("https://electerm.org/electerm.png") center / contain no-repeat;
+  filter: invert(1) sepia(1) saturate(4) hue-rotate(30deg) drop-shadow(0 1px 2px #071707);
+  opacity: .75;
+  mask-image: linear-gradient(#000 38%, #0006 39% 41%, #000 42% 53%, #0004 54% 56%, #000 57% 65%, #0006 66% 69%, #000 70%);
+}
+
+[data-theme="light"] :is(.hero-art, .sign-in-art)::after {
+  filter: none;
+  opacity: .5;
+}
+
+a.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.brand img { height: 34px; }
+.brand span {
+  font-size: 20px;
+  color: var(--color-primary);
+  font-weight: 550;
+  letter-spacing: -.05em;
+}
+
+@media (max-width: 540px) {
+  .brand img { height: 26px; }
+  .brand span { font-size: 17px; }
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 4px;
+}
+
+#content-loading {
+  padding: 64px 0;
+  text-align: center;
 }
 
 .theme-toggle {

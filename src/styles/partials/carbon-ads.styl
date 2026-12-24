@@ -46,3 +46,10 @@
       margin 0
       background transparent
       box-shadow none
+
+// Keep the slot measurable, but don't cover content if the ad fails to load.
+.carbon-ad-wrapper:not(:has(> :not(script)))
+  background transparent
+  border none
+  min-height 0
+  padding 0

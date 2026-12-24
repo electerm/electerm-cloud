@@ -4,6 +4,8 @@ footer.site-footer
   .watermark
   .footer-inner
     .footer-sections
+      .footer-brand
+        include brand
       each section in footerSections
         .footer-section
           h4.footer-section-title= t(section.title)

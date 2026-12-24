@@ -21,7 +21,7 @@ script.
       const dark = root.dataset.theme === 'light'
       root.dataset.theme = dark ? 'dark' : 'light'
       button.setAttribute('aria-pressed', String(dark))
-      document.querySelector('meta[name="theme-color"]').content = dark ? '#0f172a' : '#ffffff'
+      document.querySelector('meta[name="theme-color"]').content = dark ? '#090c0b' : '#fafcf8'
       try { localStorage.setItem('theme', root.dataset.theme) } catch {}
       document.dispatchEvent(new Event('themechange'))
     })
