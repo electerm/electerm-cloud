@@ -1,141 +1,82 @@
-// EthicalAds — single element; JS toggles data-ea-type and .horizontal class.
-//  >= 1420px: vertical image ad (corner card)
-//  480px-1419px: horizontal image ad (bottom bar)
-//  < 480px: text ad (bottom bar)
-//- Shown on all pages except /admin
+//- Dark is the default, including when no theme has been saved.
 #ethical-ad.ethical-ad-wrapper
-  .ethical-ad-unit(data-ea-publisher="electermorg", data-ea-type="image")
+  - const closeAdLabel = typeof lang !== 'undefined' && lang === 'cn' ? '关闭广告' : 'Close ad'
+  button.ad-close-btn(type='button' aria-label=closeAdLabel) ×
+  .ethical-ad-unit.flat(data-ea-publisher='electermorg' data-ea-type='image' data-ea-dark-selector='html:not([data-theme="light"])')
 
 script.
-  (function(){
-    // === EthicalAds — load for non-CN visitors ===
+  (function () {
+    const wrapper = document.getElementById('ethical-ad')
+    const unit = wrapper?.querySelector('.ethical-ad-unit')
+    if (!unit) return
+    const footer = document.querySelector('footer.site-footer')
+    const wide = window.matchMedia('(min-width: 1420px)')
+    const image = window.matchMedia('(min-width: 480px)')
+    let resizeTimer
+
+    function updateLayout() {
+      const type = image.matches ? 'image' : 'text'
+      const horizontal = image.matches && !wide.matches
+      if (unit.dataset.eaType === type && unit.classList.contains('horizontal') === horizontal) return
+      unit.dataset.eaType = type
+      unit.classList.toggle('horizontal', horizontal)
+      window.ethicalads?.reload?.()
+    }
+
+    function updateSpacing() {
+      const height = wrapper.offsetHeight
+      document.body.style.paddingBottom = !wide.matches && height ? height + 'px' : ''
+      if (!footer) return
+      const padding = wide.matches && height ? height + 32 : 0
+      const watermark = Math.round(padding * 0.6)
+      footer.style.paddingBottom = padding ? padding + 'px' : ''
+      footer.style.setProperty('--watermark-height', watermark + 'px')
+      footer.style.setProperty('--watermark-bottom', Math.round((padding - watermark) / 2) + 'px')
+      footer.style.setProperty('--watermark-bg-size', Math.round(padding * 1.2) + 'px')
+    }
+
+    function changeLayout() {
+      // A single resize can cross both breakpoints.
+      clearTimeout(resizeTimer)
+      resizeTimer = setTimeout(() => {
+        updateLayout()
+        updateSpacing()
+      }, 150)
+    }
+
     fetch('/api/country')
-      .then(function(r){ return r.json(); })
-      .then(function(d){ return (d.country || '').toUpperCase(); })
-      .catch(function(){ return null; })
-      .then(function(cc){
-        if (cc === 'CN') return;
-        var adWrapper = document.querySelector('.ethical-ad-wrapper');
-        if (!adWrapper) return;
+      .then(r => r.json())
+      .then(d => (d.country || '').toUpperCase())
+      .catch(() => null)
+      .then(country => {
+        if (country === 'CN') return
 
-        var adUnit = adWrapper.querySelector('.ethical-ad-unit');
-        if (!adUnit) return;
-
-        var BP_MOBILE = 480;
-        var BP_WIDE = 1420;
-        var currentMode = null;
-
-        // Three ad modes:
-        //  'v-image'  → >= 1420px: vertical image ad (corner card)
-        //  'h-image'  → 480px-1419px: horizontal image ad (bottom bar)
-        //  'text'     → < 480px: text ad (bottom bar)
-        function getMode(vw) {
-          if (vw < BP_MOBILE) return 'text';
-          if (vw < BP_WIDE) return 'h-image';
-          return 'v-image';
+        updateLayout()
+        wrapper.classList.add('ethical-ad-active')
+        let observer
+        if (window.ResizeObserver) {
+          observer = new ResizeObserver(updateSpacing)
+          observer.observe(wrapper)
+        } else {
+          observer = new MutationObserver(updateSpacing)
+          observer.observe(unit, { childList: true })
         }
+        image.addEventListener('change', changeLayout)
+        wide.addEventListener('change', changeLayout)
 
-        function updateAd() {
-          var vw = window.innerWidth || document.documentElement.clientWidth;
-          var mode = getMode(vw);
+        wrapper.querySelector('.ad-close-btn').addEventListener('click', () => {
+          clearTimeout(resizeTimer)
+          image.removeEventListener('change', changeLayout)
+          wide.removeEventListener('change', changeLayout)
+          observer.disconnect()
+          wrapper.classList.remove('ethical-ad-active')
+          window.ethicalads?.unload_placements?.()
+          updateSpacing()
+        })
 
-          // Set the ad type attribute and horizontal class.
-          // reload() re-reads data-ea-type so the correct ad type loads.
-          var newType = (mode === 'text') ? 'text' : 'image';
-          var oldType = adUnit.getAttribute('data-ea-type');
-
-          if (mode === 'h-image') {
-            adUnit.classList.add('horizontal');
-          } else {
-            adUnit.classList.remove('horizontal');
-          }
-
-          // Reload when mode changes (different ad type or layout).
-          // EthicalAds reload() clears the element and re-fetches an ad.
-          if (mode !== currentMode) {
-            currentMode = mode;
-            if (newType !== oldType) {
-              adUnit.setAttribute('data-ea-type', newType);
-            }
-            if (window.ethicalads && window.ethicalads.reload) {
-              window.ethicalads.reload();
-            }
-          }
-        }
-
-        // Show the ad container and load EthicalAds script.
-        adWrapper.classList.add('ethical-ad-active');
-        var s = document.createElement('script');
-        s.async = true;
-        s.src = 'https://media.ethicalads.io/media/client/ethicalads.min.js';
-        document.body.appendChild(s);
-
-        // Set initial mode before EthicalAds loads.
-        // The initial data-ea-type is already "image"; if we're on mobile,
-        // switch to "text" before the ad script scans the element.
-        var initVw = window.innerWidth || document.documentElement.clientWidth;
-        var initMode = getMode(initVw);
-        currentMode = initMode;
-        if (initMode === 'text') {
-          adUnit.setAttribute('data-ea-type', 'text');
-        } else if (initMode === 'h-image') {
-          adUnit.classList.add('horizontal');
-        }
-
-        // Re-evaluate on resize (debounced)
-        var adRt = null;
-        window.addEventListener('resize', function(){
-          if (adRt) clearTimeout(adRt);
-          adRt = setTimeout(updateAd, 150);
-        });
-      });
-
-    // === EthicalAds spacing: keep the fixed ad bar/card from covering footer content ===
-    var wrapper = document.querySelector('.ethical-ad-wrapper');
-    var footer = document.querySelector('footer.site-footer');
-    if (!wrapper) return;
-    var BP = 1420;
-    function apply() {
-      var h = wrapper.offsetHeight || 0;
-      var vw = window.innerWidth || document.documentElement.clientWidth;
-      if (vw < BP) {
-        document.body.style.paddingBottom = h + 'px';
-        if (footer) {
-          footer.style.paddingBottom = '';
-          footer.style.setProperty('--watermark-height', '0px');
-          footer.style.setProperty('--watermark-bottom', '0px');
-          footer.style.setProperty('--watermark-bg-size', '0px');
-        }
-      } else {
-        document.body.style.paddingBottom = '';
-        if (footer) {
-          if (h > 0) {
-            var ph = (h + 32);
-            var wh = Math.round(ph * 0.6);
-            var wb = Math.round((ph - wh) / 2);
-            var bg = Math.round(ph * 1.2);
-            footer.style.paddingBottom = ph + 'px';
-            footer.style.setProperty('--watermark-height', wh + 'px');
-            footer.style.setProperty('--watermark-bottom', wb + 'px');
-            footer.style.setProperty('--watermark-bg-size', bg + 'px');
-          } else {
-            footer.style.paddingBottom = '';
-            footer.style.setProperty('--watermark-height', '0px');
-            footer.style.setProperty('--watermark-bottom', '0px');
-            footer.style.setProperty('--watermark-bg-size', '0px');
-          }
-        }
-      }
-    }
-    if (window.ResizeObserver) {
-      new ResizeObserver(function(){ apply(); }).observe(wrapper);
-    }
-    var rt = null;
-    window.addEventListener('resize', function(){
-      if (rt) clearTimeout(rt);
-      rt = setTimeout(apply, 100);
-    });
-    apply();
-    setTimeout(apply, 1500);
-    setTimeout(apply, 3000);
-  })();
+        const script = document.createElement('script')
+        script.async = true
+        script.src = 'https://media.ethicalads.io/media/client/ethicalads.min.js'
+        document.body.appendChild(script)
+      })
+  })()

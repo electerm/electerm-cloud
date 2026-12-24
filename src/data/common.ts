@@ -73,5 +73,5 @@ export const siteMeta = {
   copyright: '© 2024 ZHAO Xudong. MIT License.',
   // Ads Network switch. 'ethical' (EthicalAds) is the default network;
   // set to 'carbon' to serve Carbon Ads site-wide.
-  adProvider: 'carbon'
+  adProvider: 'ethical'
 }
