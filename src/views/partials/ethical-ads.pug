@@ -1,42 +1,48 @@
 #ethical-ad.ethical-ad-wrapper
   - const closeAdLabel = typeof lang !== 'undefined' && lang === 'cn' ? '关闭广告' : 'Close ad'
   button.ad-close-btn(type='button' aria-label=closeAdLabel) ×
-  //- Priorities group the two formats into one request for a single ad.
-  each format in ['image', 'text']
-    .ethical-ad-unit.flat(
-      id='sync-' + format
-      data-ea-publisher='electermorg'
-      data-ea-type=format
-      data-ea-priority=format === 'image' ? '10' : '1'
-      data-ea-keywords='terminal|ssh|cloud|devops'
-      data-ea-dark-selector='html:not([data-theme="light"])'
-    )
+  .ethical-ad-unit(data-ea-publisher='electermorg' data-ea-type='image' data-ea-dark-selector='html:not([data-theme="light"])')
 
-script.
-  (function () {
-    const wrapper = document.getElementById('ethical-ad')
-    const image = document.getElementById('sync-image')
-    const text = document.getElementById('sync-text')
-    if (!wrapper || !image || !text) return
+script(type='module').
+  const country = fetch('/api/country')
+    .then(r => r.json())
+    .then(d => (d.country || '').toUpperCase())
+    .catch(() => null)
+
+  country.then(function (cc) {
+    if (cc === 'CN') return
+    const adWrapper = document.querySelector('.ethical-ad-wrapper')
+    const adUnit = adWrapper?.querySelector('.ethical-ad-unit')
+    if (!adUnit) return
+
+    // Match electerm.org's single placement and responsive formats.
+    const BP_MOBILE = 480
+    const BP_WIDE = 1420
     const footer = document.querySelector('footer.site-footer')
-    const wide = window.matchMedia('(min-width: 1420px)')
-    const preferImage = window.matchMedia('(min-width: 480px)')
+    let currentMode = null
     let resizeTimer
 
-    function updateLayout() {
-      image.classList.toggle('horizontal', !wide.matches)
-      const priority = preferImage.matches ? '10' : '1'
-      if (image.dataset.eaPriority === priority) return
-      image.dataset.eaPriority = priority
-      text.dataset.eaPriority = preferImage.matches ? '1' : '10'
-      window.ethicalads?.reload?.()
+    function getMode (vw) {
+      if (vw < BP_MOBILE) return 'text'
+      if (vw < BP_WIDE) return 'h-image'
+      return 'v-image'
     }
 
-    function updateSpacing() {
-      const height = wrapper.offsetHeight
-      document.body.style.paddingBottom = !wide.matches && height ? height + 'px' : ''
+    function updateAd () {
+      const mode = getMode(window.innerWidth || document.documentElement.clientWidth)
+      if (mode === currentMode) return
+      adUnit.setAttribute('data-ea-type', mode === 'text' ? 'text' : 'image')
+      adUnit.classList.toggle('horizontal', mode === 'h-image')
+      if (currentMode !== null) window.ethicalads?.reload?.()
+      currentMode = mode
+    }
+
+    function updateSpacing () {
+      const height = adWrapper.offsetHeight
+      const wide = currentMode === 'v-image'
+      document.body.style.paddingBottom = !wide && height ? height + 'px' : ''
       if (!footer) return
-      const padding = wide.matches && height ? height + 32 : 0
+      const padding = wide && height ? height + 32 : 0
       const watermark = Math.round(padding * 0.6)
       footer.style.paddingBottom = padding ? padding + 'px' : ''
       footer.style.setProperty('--watermark-height', watermark + 'px')
@@ -44,48 +50,36 @@ script.
       footer.style.setProperty('--watermark-bg-size', Math.round(padding * 1.2) + 'px')
     }
 
-    function changeLayout() {
-      // A single resize can cross both breakpoints.
+    function onResize () {
       clearTimeout(resizeTimer)
       resizeTimer = setTimeout(() => {
-        updateLayout()
+        updateAd()
         updateSpacing()
       }, 150)
     }
 
-    fetch('/api/country')
-      .then(r => r.json())
-      .then(d => (d.country || '').toUpperCase())
-      .catch(() => null)
-      .then(country => {
-        if (country === 'CN') return
+    adWrapper.classList.add('ethical-ad-active')
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://media.ethicalads.io/media/client/ethicalads.min.js'
+    document.body.appendChild(script)
+    updateAd()
 
-        updateLayout()
-        wrapper.classList.add('ethical-ad-active')
-        let observer
-        if (window.ResizeObserver) {
-          observer = new ResizeObserver(updateSpacing)
-          observer.observe(wrapper)
-        } else {
-          observer = new MutationObserver(updateSpacing)
-          observer.observe(wrapper, { childList: true, subtree: true })
-        }
-        preferImage.addEventListener('change', changeLayout)
-        wide.addEventListener('change', changeLayout)
-
-        wrapper.querySelector('.ad-close-btn').addEventListener('click', () => {
-          clearTimeout(resizeTimer)
-          preferImage.removeEventListener('change', changeLayout)
-          wide.removeEventListener('change', changeLayout)
-          observer.disconnect()
-          wrapper.classList.remove('ethical-ad-active')
-          window.ethicalads?.unload_placements?.()
-          updateSpacing()
-        })
-
-        const script = document.createElement('script')
-        script.async = true
-        script.src = 'https://media.ethicalads.io/media/client/ethicalads.min.js'
-        document.body.appendChild(script)
-      })
-  })()
+    let observer
+    if (window.ResizeObserver) {
+      observer = new ResizeObserver(updateSpacing)
+      observer.observe(adWrapper)
+    } else {
+      observer = new MutationObserver(updateSpacing)
+      observer.observe(adUnit, { childList: true })
+    }
+    window.addEventListener('resize', onResize)
+    adWrapper.querySelector('.ad-close-btn').addEventListener('click', () => {
+      clearTimeout(resizeTimer)
+      window.removeEventListener('resize', onResize)
+      observer.disconnect()
+      adWrapper.classList.remove('ethical-ad-active')
+      window.ethicalads?.unload_placements?.()
+      updateSpacing()
+    })
+  })
