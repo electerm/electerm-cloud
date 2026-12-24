@@ -11,7 +11,11 @@ function render (page: string, lang: 'en' | 'cn' = 'en'): string {
   })
 }
 
-describe('EthicalAds keywords', () => {
+describe('EthicalAds', () => {
+  it.each(['landing', 'index'])('hides the wrapper and close button before an ad loads on %s', page => {
+    expect(render(page)).toMatch(/<div [^>]*id="ethical-ad"[^>]* hidden><button class="ad-close-btn"/)
+  })
+
   it('keeps both cloud mentions separate in the landing page text', () => {
     const html = render('landing')
     // textContent does not insert spaces between adjacent elements.

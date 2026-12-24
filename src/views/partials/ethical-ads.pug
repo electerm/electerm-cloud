@@ -1,4 +1,4 @@
-#ethical-ad.ethical-ad-wrapper
+#ethical-ad.ethical-ad-wrapper(hidden)
   - const closeAdLabel = typeof lang !== 'undefined' && lang === 'cn' ? '关闭广告' : 'Close ad'
   button.ad-close-btn(type='button' aria-label=closeAdLabel) ×
   .ethical-ad-unit(
@@ -63,28 +63,34 @@ script(type='module').
       }, 150)
     }
 
-    adWrapper.classList.add('ethical-ad-active')
-    const script = document.createElement('script')
-    script.async = true
-    script.src = 'https://media.ethicalads.io/media/client/ethicalads.min.js'
-    document.body.appendChild(script)
-    updateAd()
-
-    let observer
-    if (window.ResizeObserver) {
-      observer = new ResizeObserver(updateSpacing)
-      observer.observe(adWrapper)
-    } else {
-      observer = new MutationObserver(updateSpacing)
-      observer.observe(adUnit, { childList: true })
-    }
+    // Ignore empty placements, tracking pixels and hidden creatives.
+    const contentObserver = new MutationObserver(() => {
+      const link = adUnit.querySelector('.ea-content a[href]')
+      adWrapper.hidden = !link
+      if (link && !link.getClientRects().length) adWrapper.hidden = true
+      updateSpacing()
+    })
+    contentObserver.observe(adUnit, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ['hidden', 'style', 'class', 'href']
+    })
+    const sizeObserver = window.ResizeObserver && new ResizeObserver(updateSpacing)
+    sizeObserver?.observe(adWrapper)
     window.addEventListener('resize', onResize)
     adWrapper.querySelector('.ad-close-btn').addEventListener('click', () => {
       clearTimeout(resizeTimer)
       window.removeEventListener('resize', onResize)
-      observer.disconnect()
-      adWrapper.classList.remove('ethical-ad-active')
+      contentObserver.disconnect()
+      sizeObserver?.disconnect()
+      adWrapper.hidden = true
       window.ethicalads?.unload_placements?.()
       updateSpacing()
     })
+
+    updateAd()
+    const script = document.createElement('script')
+    script.async = true
+    script.src = 'https://media.ethicalads.io/media/client/ethicalads.min.js'
+    document.body.appendChild(script)
   })
